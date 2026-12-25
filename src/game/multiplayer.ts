@@ -83,6 +83,9 @@ export class MultiplayerClient {
   private getWsUrl(): string {
     if (typeof window === 'undefined') return 'ws://localhost:3000/ws';
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const envUrl = (import.meta as any)?.env?.VITE_WS_URL;
+    if (envUrl) return envUrl;
+    if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.protocol === "capacitor:")) return "";
     return `${proto}//${window.location.host}/ws`;
   }
 
