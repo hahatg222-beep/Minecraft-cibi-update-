@@ -25,7 +25,7 @@ jobs:
 
       - name: Install dependencies and build web bundle
         run: |
-          npm ci
+          npm install
           npm run build
 
       - name: Initialize Capacitor Android and lock Sticky Immersive Fullscreen
