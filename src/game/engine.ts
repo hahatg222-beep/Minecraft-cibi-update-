@@ -1,5 +1,6 @@
 import { audio, MUSIC_DISCS } from './audio';
 import {
+import { applyRoomWorldSync } from './roomWorldSync';
   BLOCK_DEFS,
   CREATIVE_STARTER_ITEMS,
   ITEM_DEFS,
@@ -912,17 +913,65 @@ export class GameEngine {
     this.roomError = null;
     this.pendingRoomJoinCode = null;
     if (!isHost) {
-      // Joiners build the exact same normal Minecraft world from roomState.seed + synced deltas
-      this.initNewWorld(roomState.mode ?? 'survival', true, roomState.seed);
-      this.peaceful = Boolean(roomState.peaceful);
-      this.timeOfDay = roomState.timeOfDay ?? 0.2;
-      this.day = roomState.day ?? 1;
-      this.stats.day = this.day;
-      this.season = roomState.season ?? getSeasonForDay(this.day);
-      this.weather = roomState.weather ?? 'clear';
-      this.activeMapName = `Phòng ${roomCode}`;
-
-      // Apply world block modifications
+     applyRoomWorldSync(roomState, isHost, {
+       getCurrentSeed: () => this.world?.seed ?? null,
+       destroyLocalWorld: () => {
+         if (this.rafId != null) {
+           cancelAnimationFrame(this.rafId);
+           this.rafId = null;
+         }
+         const ctx = this.canvas?.getContext?.('2d');
+         if (ctx && this.canvas) {
+           ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+         }
+       },
+       regenerateWorldFromSeed: (seed, state) => {
+         this.initNewWorld((state.mode ?? 'survival') as GameMode, true, seed);
+       },
+       applyTileDeltas: (deltas) => {
+         for (const [key, blockVal] of Object.entries(deltas)) {
+           const colon = key.indexOf(':');
+           if (colon === -1) continue;
+           const dim = key.slice(0, colon) as DimensionId;
+           const [txRaw, tyRaw] = key.slice(colon + 1).split(',');
+           const tx = Number(txRaw);
+           const ty = Number(tyRaw);
+           if (!Number.isInteger(tx) || !Number.isInteger(ty)) continue;
+           if (dim === 'nether') {
+             this.pendingNetherTileDeltas.set(`${tx},${ty}`, Number(blockVal));
+           } else if (tx >= 0 && tx < this.world.width && ty >= 0 && ty < WORLD_H) {
+             this.world.tiles[ty * this.world.width + tx] = Number(blockVal);
+           }
+         }
+       },
+       applyContainerStates: ({ chests, furnaces, furnitureStates, campfires }) => {
+         for (const [ck, cVal] of Object.entries(chests)) {
+           if (cVal && typeof cVal === 'object') this.world.chests[ck] = cVal as ChestState;
+         }
+         for (const [fk, fVal] of Object.entries(furnaces)) {
+           if (fVal && typeof fVal === 'object') this.world.furnaces[fk] = fVal as FurnaceState;
+         }
+         this.world.campfires = { ...(this.world.campfires ?? {}), ...(campfires as any) };
+         this.world.furnitureStates = { ...(this.world.furnitureStates ?? {}), ...(furnitureStates as any) };
+       },
+       syncEnvironment: ({ day, season, weather }) => {
+         this.peaceful = Boolean(roomState.peaceful);
+         this.timeOfDay = roomState.timeOfDay ?? 0.2;
+         this.day = day;
+         this.stats.day = this.day;
+         this.season = (season || getSeasonForDay(this.day)) as Season;
+         this.weather = (weather || 'clear') as WeatherType;
+         this.activeMapName = `Phòng ${roomCode}`;
+       },
+       movePlayerToSharedSpawn: (state) => {
+         if (state.spawn && Number.isFinite(state.spawn.x) && Number.isFinite(state.spawn.y)) {
+           this.player.x = state.spawn.x;
+           this.player.y = state.spawn.y;
+         }
+       },
+     });
+   }
+   // Apply world block modifications
       for (const [key, blockVal] of Object.entries(roomState.tileDeltas ?? {})) {
         const colon = key.indexOf(':');
         if (colon === -1) continue;
