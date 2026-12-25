@@ -986,20 +986,8 @@ export class GameEngine {
           this.world.tiles[ty * this.world.width + tx] = Number(blockVal);
         }
       }
-      for (const [ck, cVal] of Object.entries(roomState.chests ?? {})) {
-        if (cVal && typeof cVal === 'object') {
-          this.world.chests[ck] = cVal as ChestState;
-        }
-      }
-      for (const [fk, fVal] of Object.entries(roomState.furnaces ?? {})) {
-        if (fVal && typeof fVal === 'object') {
-          this.world.furnaces[fk] = fVal as FurnaceState;
-        }
-      }
-    } else {
       this.activeMapName = `Phòng ${roomCode}`;
       this.screenState = 'playing';
-    }
 
     this.syncRoomPeers(roomState.peers ?? []);
     this.modal = null;
