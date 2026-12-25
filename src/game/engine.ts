@@ -1,12 +1,12 @@
 import { audio, MUSIC_DISCS } from './audio';
 import {
-import { applyRoomWorldSync } from './roomWorldSync';
   BLOCK_DEFS,
   CREATIVE_STARTER_ITEMS,
   ITEM_DEFS,
   RECIPES,
   VILLAGER_PROFESSION_LABELS,
 } from './data';
+import { applyRoomWorldSync } from './roomWorldSync';
 import {
   CampfireState,
   FishingMinigameState,
