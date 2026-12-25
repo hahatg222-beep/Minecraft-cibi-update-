@@ -85,7 +85,7 @@ export class MultiplayerClient {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const envUrl = (import.meta as any)?.env?.VITE_WS_URL;
     if (envUrl) return envUrl;
-    if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.protocol === "capacitor:")) return "";
+    if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.protocol === "capacitor:")) return "wss://mc2d-ws-server.onrender.com/ws";
     return `${proto}//${window.location.host}/ws`;
   }
 
